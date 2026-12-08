@@ -18,7 +18,7 @@ for(const file of ['index.html','nfl-favorites-sorter/index.html']){
  assert.equal((head.match(/rel="canonical"/g)||[]).length,1);
  assert.ok(head.includes('href="'+origin+'"'));
 }
-const file=path.join('.',new URL(image).pathname.slice(1)),png=fs.readFileSync(file);
+const file=path.join('.',image.slice(origin.length)),png=fs.readFileSync(file);
 assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
 assert.equal(png.readUInt32BE(16),1200);assert.equal(png.readUInt32BE(20),630);assert.ok(png.length<5*1024*1024);
 console.log('PASS root and legacy link metadata are present in raw HTML; real 1200x630 PNG; large X card; creator attribution; canonical URL');
