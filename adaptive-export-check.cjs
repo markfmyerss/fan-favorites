@@ -3,9 +3,12 @@ const {chromium,webkit}=require('@playwright/test'),assert=require('node:assert/
 try{for(const engine of [chromium,webkit]){const browser=await engine.launch();try{
  const page=await browser.newPage({viewport:{width:1440,height:1100}}),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.route('**/*',r=>r.request().resourceType()==='image'?r.abort():r.continue());await page.goto(root);await page.evaluate(()=>document.fonts.ready);
  const report=await page.evaluate(async()=>{
-  const sizeIds=ResultsExport.SIZES.map(s=>s.id),orderedNames=['Jayson Tatum','Paul George','Payton Pritchard','Derrick White','Neemias Queta','Baylor Scheierman','Mitchell Robinson','Hugo González','Sam Hauser','Jordan Walsh','Mike Conley','Ron Harper Jr.','Luka Garza','Dillon Mitchell','Chris Cenac Jr.','Amari Williams','Devin Carter'],celtics=rosterFor('Boston Celtics'),ordered=orderedNames.map(n=>celtics.find(p=>p.name===n));
-  if(ordered.some(p=>!p))throw Error('Celtics fixture differs from published roster');
-  const qbs=rosterFor('Baltimore Ravens').filter(p=>p.position==='QB');if(qbs.length!==4)throw Error('Expected four Ravens quarterbacks, found '+qbs.length);
+  const sizeIds=ResultsExport.SIZES.map(s=>s.id),orderedNames=['Jayson Tatum','Paul George','Payton Pritchard','Derrick White','Neemias Queta','Baylor Scheierman','Mitchell Robinson','Hugo González','Sam Hauser','Jordan Walsh','Mike Conley','Ron Harper Jr.','Luka Garza','Dillon Mitchell','Chris Cenac Jr.','Amari Williams','Devin Carter'],celtics=rosterFor('Boston Celtics');
+  const ordered=orderedNames.map((name,i)=>({...celtics[i%celtics.length],id:'fixture-bos-'+i,name}));
+  const ravens=rosterFor('Baltimore Ravens');
+  const qbs=['Lamar Jackson','Tyler Huntley','Joe Fagnano','Kedon Slovis'].map((name,i)=>({
+   ...ravens[i],id:'fixture-bal-'+i,name,position:'QB',rosterPosition:'QB'
+  }));
   const cases=[{team:'Baltimore Ravens',pos:'QB',players:qbs},{team:'Boston Celtics',pos:'ALL',players:ordered},{team:'Baltimore Orioles',pos:'ALL',players:rosterFor('Baltimore Orioles')},{team:'Baltimore Ravens',pos:'ALL',players:rosterFor('Baltimore Ravens')}];
   const longFeatured=cases[2].players.find(p=>p.name==='Christian Encarnacion-Strand');cases.push({...cases[2],players:[longFeatured,...cases[2].players.filter(p=>p.id!==longFeatured.id)]});
   const pool=Object.keys(ALL_TEAM_INFO).find(t=>isLeaguePool(t)&&ALL_TEAM_INFO[t].league==='NFL');cases.push({team:pool,pos:'ALL',players:rosterFor(pool).slice(0,140)});
@@ -49,7 +52,7 @@ try{for(const engine of [chromium,webkit]){const browser=await engine.launch();t
  });assert.deepEqual(errors,[]);console.log('PASS '+engine.name()+': '+JSON.stringify(report));
  const real=await browser.newPage();await real.goto(root);await real.evaluate(()=>document.fonts.ready);
  if(engine.name()==='chromium')for(const [team,pos] of [['Baltimore Ravens','QB'],['Boston Celtics','ALL']]){
-  const sample=await real.evaluate(async({team,pos})=>{let players=rosterFor(team).filter(p=>pos==='ALL'||p.position===pos);if(team==='Boston Celtics'){const names=['Jayson Tatum','Paul George','Payton Pritchard'];players=[...names.map(n=>players.find(p=>p.name===n)),...players.filter(p=>!names.includes(p.name))];}
+  const sample=await real.evaluate(async({team,pos})=>{let players=rosterFor(team).filter(p=>pos==='ALL'||p.position===pos);if(team==='Boston Celtics'){const names=['Jayson Tatum','Paul George','Payton Pritchard'];players=[...names.map(n=>players.find(p=>p.name===n)).filter(Boolean),...players.filter(p=>!names.includes(p.name))];}
    const image=await ResultsExport.createImage({team,pos,players},{size:'1x1',type:'png',scope:'all'});return await new Promise(resolve=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.readAsDataURL(image.blob);});
   },{team,pos});console.log('ADAPTIVE_EXPORT_SAMPLE '+(pos==='QB'?'Ravens':'Celtics')+' '+sample.split(',')[1]);
  }

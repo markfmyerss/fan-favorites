@@ -114,6 +114,7 @@ jobs:
           node-version: '22'
       - name: Audit next weekly eligibility refresh without publishing
         run: |
+          node scripts/refresh-rosters.cjs
           node scripts/refresh-position-pools.cjs
           node eligibility-check.cjs
           node scripts/refresh-nba-position-pools.cjs
