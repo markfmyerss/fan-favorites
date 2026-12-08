@@ -15,6 +15,7 @@ on:
       - '.github/workflows/weekly-rosters.yml'
       - 'weekly-rosters-check.cjs'
       - 'scripts/refresh-rosters.cjs'
+      - 'scripts/stage-weekly-refresh.cjs'
       - 'scripts/refresh-position-pools.cjs'
       - 'scripts/refresh-nba-position-pools.cjs'
       - 'scripts/roster-tools.cjs'
@@ -25,7 +26,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: weekly-roster-refresh-${{ github.event_name == 'push' && github.sha || 'main' }}
+  group: weekly-roster-refresh-${{ github.ref == 'refs/heads/main' && 'main' || github.sha }}
   cancel-in-progress: false
 jobs:
   validate:
@@ -42,12 +43,8 @@ jobs:
         run: node position-rankings-check.cjs
       - name: Check archive, identity and saved-progress safeguards
         run: node weekly-rosters-check.cjs
-      - name: Fetch and stage all official NFL and NBA rosters
-        run: node scripts/refresh-rosters.cjs
-      - name: Refresh approved league-wide NFL eligibility
-        run: node scripts/refresh-position-pools.cjs
-      - name: Refresh NBA starter position pools
-        run: node scripts/refresh-nba-position-pools.cjs
+      - name: Stage and verify NFL and NBA independently
+        run: node scripts/stage-weekly-refresh.cjs
       - name: Build verified roster-change summaries
         run: |
           node scripts/build-roster-changes.cjs
