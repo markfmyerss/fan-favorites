@@ -11,7 +11,7 @@ async function requestBuild(){
   await new Promise(r=>setTimeout(r,10000));
   const status=await api(buildUrl);if(status.status==='errored')throw Error('Pages build failed: '+(status.error?.message||'unknown error'));
   if(status.status==='built'){
-   try{const r=await fetch('https://markfmyerss.github.io/assets/roster-refresh-status.json?check='+Date.now(),{signal:AbortSignal.timeout(20000)});if(r.ok){const live=await r.json();if(live.checkedAt===expected.checkedAt){console.log('PASS weekly roster refresh is live; '+live.verified+' teams verified, '+live.retained+' previous rosters retained');return;}}}catch{}
+   try{const r=await fetch('https://markfmyerss.github.io/fan-favorites/assets/roster-refresh-status.json?check='+Date.now(),{signal:AbortSignal.timeout(20000)});if(r.ok){const live=await r.json();if(live.checkedAt===expected.checkedAt){console.log('PASS weekly roster refresh is live; '+live.verified+' teams verified, '+live.retained+' previous rosters retained');return;}}}catch{}
   }
  }
  throw Error('Pages publication did not finish verification in time; the committed roster candidate is available for retry');

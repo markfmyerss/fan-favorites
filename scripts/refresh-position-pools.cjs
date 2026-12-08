@@ -13,7 +13,7 @@ if(list.length&&!list.some(x=>all.some(p=>p.profile===x.profile))){html=h;rows=l
 }assert(all.at(-1)?.value<min,'Statistics did not cover qualifying boundary '+cat);assert(all.length>=({passing:38,rushing:80,receiving:180}[cat]),'Partial statistics table rejected '+cat);out[cat]=all;}return out;}
 function roleFor(p,policy,espn,depth){
 const old=policy.roles.filter(x=>norm(x.name)===norm(p.name));if(old.length===1&&old[0].group)return old[0].group;
-const raw=p.rosterPosition.split(/[/-]/);for(const [keys,g]of [[['DT','NT'],'IDL'],[['DE'],'DE'],[['EDGE','ED'],'EDGE'],[['ILB','MLB'],'ILB'],[['CB'],'CB'],[['S','SS','FS'],'S']])if(raw.some(x=>keys.includes(x)))return g;
+const raw=p.rosterPosition.split(/[/-]/);for(const [keys,g]of [[['DT','NT'],'IDL'],[['DE'],'DE'],[['EDGE','ED'],'EDGE'],[['ILB','MLB'],'ILB'],[['CB'],'CB'],[['S','SAF','SS','FS'],'S']])if(raw.some(x=>keys.includes(x)))return g;
 const a=espn.find(x=>norm(x.displayName||x.fullName)===norm(p.name)),pos=a?.position?.abbreviation;if(['DT','NT'].includes(pos))return 'IDL';if(pos==='DE')return p.position==='LB'?'EDGE':'DE';if(pos==='CB')return 'CB';if(['S','SS','FS'].includes(pos))return 'S';
 const roles=[];for(const chart of depth.depthchart||[])for(const slot of Object.values(chart.positions||{})){if(!(slot.athletes||[]).some(x=>a?x.id===a.id:norm(x.displayName)===norm(p.name)))continue;const k=slot.position?.abbreviation||'',parent=slot.position?.parent?.abbreviation||'';if(/CB|NCB|NB/.test(k)||parent==='CB')roles.push('CB');else if(['S','SS','FS'].includes(k))roles.push('S');else if(/ILB|MLB/.test(k))roles.push('ILB');else if(/OLB|WLB|SLB/.test(k))roles.push(/3.?4/.test(chart.name)?'EDGE':'ILB');else if(/DE/.test(k))roles.push(p.position==='LB'?'EDGE':'DE');else if(/DT|NT/.test(k))roles.push('IDL');}
 return new Set(roles).size===1?roles[0]:null;
@@ -48,7 +48,7 @@ for(const p of candidates){
 for(const g of p.positions.filter(g=>['QB','RB','WR','TE'].includes(g))){
 const totals=Object.fromEntries(Object.entries(stats).map(([cat,rows])=>{const aliases={ 'Hollywood Brown':'Marquise Brown','Kenny Gainwell':'Kenneth Gainwell' };const found=exact(p.name,rows);const fallback=found.length?found:exact(aliases[p.name]||p.name,rows);assert(fallback.length<=1);return [cat,fallback[0]?.value||0];}));
 const qualifies=g==='QB'?totals.passing>=50:g==='RB'?totals.rushing>=25||totals.receiving>=10:totals.receiving>=10;
-if(qualifies||policy.offensePolicy.approvedPlayerExceptions.some(e=>norm(e.name)===norm(p.name)))add(p,g);
+if(qualifies)add(p,g);
 }
 if(!p.positions.some(g=>['DL','LB','DB'].includes(g)))continue;
 const espn=teamESPN.get(p.team),role=roleFor(p,policy,espn.roster,espn.depth),known=policy.roles.find(x=>norm(x.name)===norm(p.name)),a=espn.roster.filter(x=>norm(x.displayName||x.fullName)===norm(p.name)),cross=a.length===1?crosswalk.filter(x=>String(x.espn_id)===String(a[0].id)):[];
@@ -59,6 +59,19 @@ const numerator=rows.reduce((n,r)=>n+(+r.defense_snaps),0),denominator=rows.redu
 if(!role){if(share>=.25)unresolved.push('Role: '+p.name);continue;}if(share>=policy.defensePolicy.minimumDefensiveSharePercent[role]/100||exception)add(p,role);
 }
 assert(unresolved.length===0,'Unresolved participating identities/roles; retain published pools: '+unresolved.join(', '));
+}
+// A documented release can remove an approved player from every current club table.
+if(!reviewed){
+ for(const exception of policy.offensePolicy.approvedPlayerExceptions){
+  const current=exact(exception.name,candidates);
+  assert(current.length<=1,'Ambiguous approved player '+exception.name);
+  if(current.length){add(current[0],exception.position);continue;}
+  if(!exception.lastTeam||!exception.releaseSource)continue;
+  const saved=exact(exception.name,previous).find(p=>p.team===exception.lastTeam)
+   ||exact(exception.name,history[exception.lastTeam]||[])[0];
+  assert(saved,'Missing last verified identity for '+exception.name);
+  add({...saved,rosterStatus:'Released · last verified team',releaseSource:exception.releaseSource},exception.position);
+ }
 }
 const offensiveLine=await require('./ol-pools.cjs').build(candidates.filter(p=>p.positions.includes('OL')),parseCSV,policy.offensiveLinePolicy);
 for(const row of offensiveLine.selected)add(row.player,row.group);
