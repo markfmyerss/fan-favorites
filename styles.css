@@ -193,9 +193,9 @@ html .results-spotlight .builder-credit{margin:0 0 18px}
 #sport-picker{display:flex;gap:10px;max-width:400px;margin:4px 0 22px}
 .sport-button{flex:1;min-height:48px;border-radius:13px;border:1px solid #ffffff32;background:#202b38;color:#bdc8d6;font-size:1rem;letter-spacing:.1em}
 .sport-button[aria-pressed=true]{background:var(--highlight);color:#131923;border-color:var(--highlight);box-shadow:inset 0 -3px #0002}
-body[data-sport=NBA] #team-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
-@media(max-width:1000px){body[data-sport=NBA] #team-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:600px){#sport-picker{max-width:none}body[data-sport=NBA] #team-grid{grid-template-columns:repeat(2,minmax(0,1fr))}body[data-sport=NBA] #team-grid .team-tile:last-child{grid-column:1/-1}}
+body:is([data-sport=NBA],[data-sport=MLB]) #team-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media(max-width:1000px){body:is([data-sport=NBA],[data-sport=MLB]) #team-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){#sport-picker{max-width:none}body:is([data-sport=NBA],[data-sport=MLB]) #team-grid{grid-template-columns:repeat(2,minmax(0,1fr))}body:is([data-sport=NBA],[data-sport=MLB]) #team-grid .team-tile:last-child{grid-column:1/-1}}
 
 @media(max-width:600px){body[data-sport=NBA] #division-picker .division-button:last-child:nth-child(odd){grid-column:1/-1}}
 
