@@ -508,7 +508,7 @@ function encodePartialRankingLink(result){
  for(const p of order){const i=indices.get(p.id);if(i===undefined||roster[i].name!==p.name||roster[i].team!==p.team)throw Error('Invalid ranked player');bytes.push(i>>>8,i&255);}
  if(new Set(order.map(p=>p.id)).size!==order.length)throw Error('Duplicate ranked player');
  const encoded=btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
- return 'https://markfmyerss.github.io/#ranking='+['v3',sport,isLeaguePool(result.team)?sport:ALL_TEAM_INFO[result.team].code,result.pos,stampForScope(result.team,roster),encoded].join('.');
+ return 'https://markfmyerss.github.io/fan-favorites/#ranking='+['v3',sport,isLeaguePool(result.team)?sport:ALL_TEAM_INFO[result.team].code,result.pos,stampForScope(result.team,roster),encoded].join('.');
 }
 function encodePositionLink(result){
  if(result.excluded?.length)return encodePartialRankingLink(result);
@@ -518,7 +518,7 @@ function encodePositionLink(result){
  for(const p of result.sorted){const i=indices.get(p.id);if(i===undefined||roster[i].name!==p.name||roster[i].team!==p.team)throw Error('This ranking cannot be shared.');bytes.push(i>>>8,i&255);}
  if(new Set(result.sorted.map(p=>p.id)).size!==roster.length)throw Error('Duplicate ranked player');
  const encoded=btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
- return 'https://markfmyerss.github.io/?v=ol-roles-v1#ranking='+['v2',sport,sport,result.pos,stampForScope(result.team,roster),encoded].join('.');
+ return 'https://markfmyerss.github.io/fan-favorites/?v=ol-roles-v1#ranking='+['v2',sport,sport,result.pos,stampForScope(result.team,roster),encoded].join('.');
 }
 function encodeRankingLink(result){
  if(isLeaguePool(result.team))return encodePositionLink(result);
@@ -528,7 +528,7 @@ function encodeRankingLink(result){
  const order=result.sorted.map(p=>{const i=roster.findIndex(r=>r.id===p.id&&r.name===p.name);if(i<0)throw Error('This ranking uses an older roster. Save an image or start a fresh ranking to share a link.');return i;});
  if(new Set(order).size!==roster.length)throw Error('This ranking cannot be shared as a link.');
  const encoded=btoa(String.fromCharCode(...order)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
- return 'https://markfmyerss.github.io/#ranking='+['v1',sport,ALL_TEAM_INFO[result.team].code,result.pos,stampForPlayers(roster),encoded].join('.');
+ return 'https://markfmyerss.github.io/fan-favorites/#ranking='+['v1',sport,ALL_TEAM_INFO[result.team].code,result.pos,stampForPlayers(roster),encoded].join('.');
 }
 function decodeRankingLink(hash,snapshot=null){
  if(!hash.startsWith('#ranking='))return null;
