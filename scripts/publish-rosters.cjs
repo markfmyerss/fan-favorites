@@ -7,11 +7,16 @@ async function requestBuild(){
  const build=await api(base+'/pages/builds','POST');const buildUrl=build.url?.startsWith(base+'/pages/builds/')?build.url:base+'/pages/builds/latest';
  console.log('Pages build requested');
  const expected=JSON.parse(fs.readFileSync('assets/roster-refresh-status.json','utf8'));
+ const files=['index.html','weekly-rosters.js','nfl-position-data.js','nba-position-data.js','assets/roster-refresh-status.json','assets/roster-snapshots/index.json','assets/roster-changes.json','assets/nfl-position-status.json','assets/nba-position-status.json'];
+ const published=async()=>{const matches=await Promise.all(files.map(async file=>{
+  const r=await fetch('https://markfmyerss.github.io/fan-favorites/'+file+'?check='+Date.now(),{signal:AbortSignal.timeout(20000)});
+  return r.ok&&fs.readFileSync(file).equals(Buffer.from(await r.arrayBuffer()));
+ }));return matches.every(Boolean);};
  for(let i=0;i<90;i++){
   await new Promise(r=>setTimeout(r,10000));
   const status=await api(buildUrl);if(status.status==='errored')throw Error('Pages build failed: '+(status.error?.message||'unknown error'));
   if(status.status==='built'){
-   try{const r=await fetch('https://markfmyerss.github.io/fan-favorites/assets/roster-refresh-status.json?check='+Date.now(),{signal:AbortSignal.timeout(20000)});if(r.ok){const live=await r.json();if(live.checkedAt===expected.checkedAt){console.log('PASS weekly roster refresh is live; '+live.verified+' teams verified, '+live.retained+' previous rosters retained');return;}}}catch{}
+   try{const r=await fetch('https://markfmyerss.github.io/fan-favorites/assets/roster-refresh-status.json?check='+Date.now(),{signal:AbortSignal.timeout(20000)});if(r.ok){const live=await r.json();if(live.checkedAt===expected.checkedAt&&await published()){const message='PASS weekly roster refresh is live; '+live.verified+' teams verified, '+live.retained+' previous rosters retained; '+files.length+' published files verified';console.log(message);if(process.env.GITHUB_STEP_SUMMARY)fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'\n- '+message+'\n');return;}}}catch{}
   }
  }
  throw Error('Pages publication did not finish verification in time; the committed roster candidate is available for retry');

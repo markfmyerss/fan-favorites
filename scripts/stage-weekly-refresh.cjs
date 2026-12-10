@@ -90,7 +90,14 @@ async function main() {
     + ' retained. Position pools refreshed: ' + refreshed.join(', ') + '.'
     + (held.length ? ' Leagues kept at their last verified version: ' + held.join(', ') + '.' : '');
   console.log(result);
-  if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '\n' + result + '\n');
+  const summary = ['### Weekly roster freshness', result, ...leagues.map(({sport,id})=>{
+    const teams=report.teams.filter(team=>team.sport===sport);
+    const status=JSON.parse(fs.readFileSync('assets/'+id+'-position-status.json','utf8'));
+    return '- '+sport+': '+teams.filter(team=>team.status==='verified').length+'/'+teams.length+
+      ' teams verified; position pools checked '+(status.checkedAt||status.verified||'unknown');
+  }), ...report.teams.filter(team=>team.status==='retained').map(team=>'- Retained: '+team.team+' — '+(team.reason||'Source could not be verified'))].join('\n');
+  if(report.retained) console.log('::warning::'+report.retained+' teams retained previous data — see run summary.');
+  if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '\n' + summary + '\n');
 }
 
 if (require.main === module) main().catch(error => {

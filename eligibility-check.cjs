@@ -3,7 +3,17 @@ const data=T.loadData(),policy=JSON.parse(fs.readFileSync('assets/nfl-position-p
 assert(data.NFL_POSITION_PLAYERS?.length);const players=data.NFL_POSITION_PLAYERS,groups=['QB','RB','WR','TE','LT','RT','LG','RG','C','IDL','DE','ILB','EDGE','CB','S'];
 assert.equal(new Set(players.map(p=>p.id)).size,players.length);
 for(const p of players){assert(p.positions.every(g=>groups.includes(g)));assert(data.NFL_POSITION_KNOWN_IDS[p.team].includes(p.id));assert(data.NFL_POSITION_HEADSHOTS[p.id]?.url&&data.NFL_POSITION_HEADSHOTS[p.id]?.source);}
-for(const e of [...policy.offensePolicy.approvedPlayerExceptions,...policy.defensePolicy.approvedPlayerExceptions,...(policy.offensiveLinePolicy.approvedPlayerExceptions||[])])assert(players.some(p=>T.normalize(p.name)===T.normalize(e.name)),'Missing approved exception '+e.name);
+const exceptions=[...policy.offensePolicy.approvedPlayerExceptions,...policy.defensePolicy.approvedPlayerExceptions,...(policy.offensiveLinePolicy.approvedPlayerExceptions||[])];
+const unavailable=new Set(data.NFL_POSITION_INFO.unavailableApprovedExceptions||[]);
+if(unavailable.size){
+  assert.equal(data.NFL_POSITION_INFO.mode,'weekly-statistics');
+  assert.equal(new Set(data.NFL_POSITION_INFO.teamSources.filter(team=>team.activeCount>=45).map(team=>team.team)).size,32,'All NFL active tables must be verified before an approved exception can be marked unavailable');
+  for(const name of unavailable){
+    assert(exceptions.some(e=>e.name===name&&!e.releaseSource),'Unexpected unavailable exception '+name);
+    assert(!Object.values(data.ROSTERS).flat().some(p=>T.normalize(p.name)===T.normalize(name)),'Active player cannot be marked unavailable: '+name);
+  }
+}
+for(const e of exceptions)assert(players.some(p=>T.normalize(p.name)===T.normalize(e.name))||unavailable.has(e.name),'Missing approved exception '+e.name);
 if(data.NFL_POSITION_INFO.mode==='approved-reviewed-snapshot')for(const [g,n]of Object.entries({QB:41,RB:72,WR:97,TE:48,IDL:62,DE:59,ILB:65,EDGE:67,CB:81,S:72}))assert.equal(T.filtered(players,g).length,n,g);
 const bootSource=fs.readFileSync('nba-tests.cjs','utf8').split('const b=boot();')[0].replace('confirm:()=>true,console','btoa,atob,confirm:()=>true,console');
 const boot=vm.runInNewContext(bootSource+';boot',{require,__dirname:process.cwd(),console,btoa,atob,URL});
