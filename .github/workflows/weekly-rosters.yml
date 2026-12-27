@@ -8,9 +8,9 @@ on:
       dry_run:
         description: 'Validate a refresh without publishing'
         type: boolean
-        default: false
+        default: true
   push:
-    branches: [main, weekly-roster-updates]
+    branches: [main, weekly-roster-updates, 'roster-refresh-*']
     paths:
       - '.github/workflows/weekly-rosters.yml'
       - 'weekly-rosters-check.cjs'

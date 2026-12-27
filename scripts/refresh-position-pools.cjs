@@ -11,10 +11,27 @@ if(!all.length&&list[0]?.value<({passing:312,rushing:175,receiving:66}[cat]*.9))
 if(list.length&&!list.some(x=>all.some(p=>p.profile===x.profile))){html=h;rows=list;break;}
 }catch{}}assert(rows,'Fresh official statistics page unavailable');if(all.length)assert(rows[0].value<=all.at(-1).value);all.push(...rows);if(rows.at(-1).value<min){url=null;break;}const footer=html.slice(html.lastIndexOf('<footer class="d3-o-table__footer">'));const next=footer.match(/<a\b[^>]*href="([^"]+)"[^>]*class="[^"]*nfl-o-table-pagination__next[^"]*"/i);url=next?new URL(next[1].replace(/&amp;/g,'&'),'https://www.nfl.com').href:null;
 }assert(all.at(-1)?.value<min,'Statistics did not cover qualifying boundary '+cat);assert(all.length>=({passing:38,rushing:80,receiving:180}[cat]),'Partial statistics table rejected '+cat);out[cat]=all;}return out;}
+// Reviewed cross-source identities. PFR IDs are used only to look up real snap records;
+// inclusion thresholds and injury/exception rules remain unchanged.
+// https://www.pro-football-reference.com/players/L/LoguZi00.htm
+// https://www.pro-football-reference.com/players/R/RaveCJ00.htm
+// https://www.pro-football-reference.com/players/C/CapeDe00.htm
+// https://www.azcardinals.com/team/players-roster/zachary-carter/logs/
+// https://www.colts.com/news/colts-place-lb-cj-allen-dt-grover-stewart-on-injured-reserve-sign-dt-zion-logue-dt-cj-ravenell-to-53-an-roster-from-practice-squad-sign-dt-jay-tufele-to-practice-squad-release-rb-eric-gray-from-practice-squad
+const reviewedDefensiveIdentities={
+ zionlogue:{pfrId:'LoguZi00',role:'IDL'},
+ cjravenell:{pfrId:'RaveCJ00',role:'IDL',team:'Indianapolis Colts'},
+ demontecapehart:{pfrId:'CapeDe00',role:'IDL'},
+ zachcarter:{pfrId:'CartZa00',role:'IDL',team:'Arizona Cardinals'},
+ zacharycarter:{pfrId:'CartZa00',role:'IDL',team:'Arizona Cardinals'},
+ jackpyburn:{pfrId:'PybuJa00'}
+};
+const reviewedIdentity=p=>reviewedDefensiveIdentities[norm(p.name)];
 function roleFor(p,policy,espn,depth){
 const old=policy.roles.filter(x=>norm(x.name)===norm(p.name));if(old.length===1&&old[0].group)return old[0].group;
 const raw=p.rosterPosition.split(/[/-]/);for(const [keys,g]of [[['DT','NT'],'IDL'],[['DE'],'DE'],[['EDGE','ED'],'EDGE'],[['ILB','MLB'],'ILB'],[['CB'],'CB'],[['S','SAF','SS','FS'],'S']])if(raw.some(x=>keys.includes(x)))return g;
-const a=espn.find(x=>norm(x.displayName||x.fullName)===norm(p.name)),pos=a?.position?.abbreviation;if(['DT','NT'].includes(pos))return 'IDL';if(pos==='DE')return p.position==='LB'?'EDGE':'DE';if(pos==='CB')return 'CB';if(['S','SS','FS'].includes(pos))return 'S';
+const reviewed=reviewedIdentity(p);if(raw.includes('DL')&&reviewed?.role&&(!reviewed.team||reviewed.team===p.team))return reviewed.role;
+ const a=espn.find(x=>norm(x.displayName||x.fullName)===norm(p.name)),pos=a?.position?.abbreviation;if(['DT','NT'].includes(pos))return 'IDL';if(pos==='DE')return p.position==='LB'?'EDGE':'DE';if(pos==='CB')return 'CB';if(['S','SS','FS'].includes(pos))return 'S';
 const roles=[];for(const chart of depth.depthchart||[])for(const slot of Object.values(chart.positions||{})){if(!(slot.athletes||[]).some(x=>a?x.id===a.id:norm(x.displayName)===norm(p.name)))continue;const k=slot.position?.abbreviation||'',parent=slot.position?.parent?.abbreviation||'';if(/CB|NCB|NB/.test(k)||parent==='CB')roles.push('CB');else if(['S','SS','FS'].includes(k))roles.push('S');else if(/ILB|MLB/.test(k))roles.push('ILB');else if(/OLB|WLB|SLB/.test(k))roles.push(/3.?4/.test(chart.name)?'EDGE':'ILB');else if(/DE/.test(k))roles.push(p.position==='LB'?'EDGE':'DE');else if(/DT|NT/.test(k))roles.push('IDL');}
 return new Set(roles).size===1?roles[0]:null;
 }
@@ -52,7 +69,7 @@ if(qualifies)add(p,g);
 }
 if(!p.positions.some(g=>['DL','LB','DB'].includes(g)))continue;
 const espn=teamESPN.get(p.team),role=roleFor(p,policy,espn.roster,espn.depth),known=policy.roles.find(x=>norm(x.name)===norm(p.name)),a=espn.roster.filter(x=>norm(x.displayName||x.fullName)===norm(p.name)),cross=a.length===1?crosswalk.filter(x=>String(x.espn_id)===String(a[0].id)):[];
-const verifiedPfr={'Jack Pyburn':'PybuJa00','Zach Carter':'CartZa00'};const id=known?.pfrId||verifiedPfr[p.name]||(cross.length===1?cross[0].pfr_id:null),rows=id?snaps.filter(x=>x.pfr_player_id===id):snaps.filter(x=>norm(x.player)===norm(p.name));
+const id=reviewedIdentity(p)?.pfrId||known?.pfrId||(cross.length===1?cross[0].pfr_id:null),rows=id?snaps.filter(x=>x.pfr_player_id===id):snaps.filter(x=>norm(x.player)===norm(p.name));
 const exception=policy.defensePolicy.approvedPlayerExceptions.some(x=>norm(x.name)===norm(p.name));
 if(!rows.length){if(id){noParticipation.push({name:p.name,pfrId:id});}else unresolved.push(p.name);if(exception&&role)add(p,role);continue;}
 const numerator=rows.reduce((n,r)=>n+(+r.defense_snaps),0),denominator=rows.reduce((n,r)=>n+opportunities.get(r.game_id+':'+r.team),0),share=numerator/denominator;
@@ -88,4 +105,4 @@ const verified=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',mont
 const source='// Generated and validated on GitHub. League-wide pools only; team rosters stay complete.\nconst NFL_POSITION_INFO = '+JSON.stringify(status)+';\nconst NFL_POSITION_PLAYERS = '+JSON.stringify(players)+';\nconst NFL_POSITION_HEADSHOTS = '+JSON.stringify(Object.fromEntries(players.map(p=>[p.id,shots[p.id]])))+';\nconst NFL_POSITION_KNOWN_IDS = '+JSON.stringify(known)+';\nObject.assign(HEADSHOTS,NFL_POSITION_HEADSHOTS);\n';
 fs.writeFileSync('nfl-position-data.js',source);T.writeJSON('assets/nfl-position-status.json',status);const hash=crypto.createHash('sha256').update(source).digest('hex').slice(0,12);fs.writeFileSync('index.html',fs.readFileSync('index.html','utf8').replace(/nfl-position-data\.js\?v=[^"]+/,'nfl-position-data.js?v='+hash));T.archiveData(T.loadData());console.log('POSITION_ELIGIBILITY '+JSON.stringify(status));
 }
-module.exports={main,parseCSV,roleFor,passingStats};if(require.main===module)main().catch(e=>{console.error(e);process.exit(1)});
+module.exports={main,parseCSV,roleFor,passingStats,reviewedIdentity};if(require.main===module)main().catch(e=>{console.error(e);process.exit(1)});

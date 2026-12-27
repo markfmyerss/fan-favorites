@@ -344,7 +344,7 @@ function shuffledPlayers(players) {
 function start() { if(sharedRanking)return;
   if(state)return;
   const team=$('team').value,pos=$('position').value,players=rosterFor(team).filter(p=>matchesPosition(p,pos));
-  if(!players.length)return;
+  if(!players.length){render();return;}
   state={team,pos,players,rosterVerified:(isLeaguePool(team)?leagueVerified(activeSport):ALL_TEAM_INFO[team].verified)||(activeSport==='NFL'?'November 5, 2026':'November 6, 2026'),history:[],updatedAt:Date.now(),stack:[{items:shuffledPlayers(players),stage:0}],comparisons:0,done:false,sorted:null};mergeNext();
 }
 function undo() { if(sharedRanking)return; if(!state?.history?.length)return;const history=state.history;state=unpackLeagueState(JSON.parse(history.pop()),state.players);state.history=history;save();render(); }
@@ -367,7 +367,7 @@ function renderView() {
   document.body.dataset.view=!result?'intro':result.done?'results':'sorting';
   applyTheme();$('intro').hidden=!!result;$('sort').hidden=!result||!!result.done;$('results').hidden=!result?.done;
   $('reset').disabled=!!sharedRanking||!state;
-  $('start').hidden=!!sharedRanking||!!state;$('start').disabled=!rankingRoster($('team').value,$('position').value).length;
+  $('start').hidden=!!sharedRanking||!!state;$('start').disabled=!rankingRoster($('team').value,$('position').value).length;$('start').textContent=$('start').disabled?'No players in this filter':'Start sorting →';
   $('link-status').textContent='';$('ranking-link').hidden=true;
   $('results-description').textContent=sharedRanking?'A shared list of favorites, from top to bottom.':'Your personal favorites, from top to bottom.';
   $('shared-notice').hidden=!sharedRanking;$('undo-result').hidden=!!sharedRanking;$('again').hidden=!!sharedRanking;

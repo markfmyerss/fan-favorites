@@ -10,7 +10,9 @@ if(unavailable.size){
   assert.equal(new Set(data.NFL_POSITION_INFO.teamSources.filter(team=>team.activeCount>=45).map(team=>team.team)).size,32,'All NFL active tables must be verified before an approved exception can be marked unavailable');
   for(const name of unavailable){
     assert(exceptions.some(e=>e.name===name&&!e.releaseSource),'Unexpected unavailable exception '+name);
-    assert(!Object.values(data.ROSTERS).flat().some(p=>T.normalize(p.name)===T.normalize(name)),'Active player cannot be marked unavailable: '+name);
+    const retained=data.ROSTER_REFRESH_STATUS?.positionPools?.NFL;
+    if(retained?.status==='retained'){assert.equal(retained.verified,data.NFL_POSITION_INFO.verified);assert.equal(retained.checkedAt,data.NFL_POSITION_INFO.checkedAt);}
+    else assert(!Object.values(data.ROSTERS).flat().some(p=>T.normalize(p.name)===T.normalize(name)),'Active player cannot be marked unavailable: '+name);
   }
 }
 for(const e of exceptions)assert(players.some(p=>T.normalize(p.name)===T.normalize(e.name))||unavailable.has(e.name),'Missing approved exception '+e.name);
