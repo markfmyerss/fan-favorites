@@ -17,6 +17,8 @@ if(list.length&&!list.some(x=>all.some(p=>p.profile===x.profile))){html=h;rows=l
 // https://www.pro-football-reference.com/players/R/RaveCJ00.htm
 // https://www.pro-football-reference.com/players/C/CapeDe00.htm
 // https://www.azcardinals.com/team/players-roster/zachary-carter/logs/
+// https://www.denverbroncos.com/news/broncos-elevate-ilb-red-murdock-olb-johnny-walker-jr-for-week-16-game-vs-bills
+// https://www.milehighreport.com/denver-broncos-news/197141/broncos-elevate-lb-red-murdock-and-edge-johnny-walker-from-the-practice-squad
 // https://www.colts.com/news/colts-place-lb-cj-allen-dt-grover-stewart-on-injured-reserve-sign-dt-zion-logue-dt-cj-ravenell-to-53-an-roster-from-practice-squad-sign-dt-jay-tufele-to-practice-squad-release-rb-eric-gray-from-practice-squad
 const reviewedDefensiveIdentities={
  zionlogue:{pfrId:'LoguZi00',role:'IDL'},
@@ -24,13 +26,14 @@ const reviewedDefensiveIdentities={
  demontecapehart:{pfrId:'CapeDe00',role:'IDL'},
  zachcarter:{pfrId:'CartZa00',role:'IDL',team:'Arizona Cardinals'},
  zacharycarter:{pfrId:'CartZa00',role:'IDL',team:'Arizona Cardinals'},
- jackpyburn:{pfrId:'PybuJa00'}
+ jackpyburn:{pfrId:'PybuJa00'},
+ johnnywalker:{role:'EDGE',team:'Denver Broncos'}
 };
 const reviewedIdentity=p=>reviewedDefensiveIdentities[norm(p.name)];
 function roleFor(p,policy,espn,depth){
 const old=policy.roles.filter(x=>norm(x.name)===norm(p.name));if(old.length===1&&old[0].group)return old[0].group;
 const raw=p.rosterPosition.split(/[/-]/);for(const [keys,g]of [[['DT','NT'],'IDL'],[['DE'],'DE'],[['EDGE','ED'],'EDGE'],[['ILB','MLB'],'ILB'],[['CB'],'CB'],[['S','SAF','SS','FS'],'S']])if(raw.some(x=>keys.includes(x)))return g;
-const reviewed=reviewedIdentity(p);if(raw.includes('DL')&&reviewed?.role&&(!reviewed.team||reviewed.team===p.team))return reviewed.role;
+const reviewed=reviewedIdentity(p);if(reviewed?.role&&(!reviewed.team||reviewed.team===p.team)&&((reviewed.role==='IDL'&&raw.includes('DL'))||(reviewed.role==='EDGE'&&raw.some(x=>['LB','OLB'].includes(x)))))return reviewed.role;
  const a=espn.find(x=>norm(x.displayName||x.fullName)===norm(p.name)),pos=a?.position?.abbreviation;if(['DT','NT'].includes(pos))return 'IDL';if(pos==='DE')return p.position==='LB'?'EDGE':'DE';if(pos==='CB')return 'CB';if(['S','SS','FS'].includes(pos))return 'S';
 const roles=[];for(const chart of depth.depthchart||[])for(const slot of Object.values(chart.positions||{})){if(!(slot.athletes||[]).some(x=>a?x.id===a.id:norm(x.displayName)===norm(p.name)))continue;const k=slot.position?.abbreviation||'',parent=slot.position?.parent?.abbreviation||'';if(/CB|NCB|NB/.test(k)||parent==='CB')roles.push('CB');else if(['S','SS','FS'].includes(k))roles.push('S');else if(/ILB|MLB/.test(k))roles.push('ILB');else if(/OLB|WLB|SLB/.test(k))roles.push(/3.?4/.test(chart.name)?'EDGE':'ILB');else if(/DE/.test(k))roles.push(p.position==='LB'?'EDGE':'DE');else if(/DT|NT/.test(k))roles.push('IDL');}
 return new Set(roles).size===1?roles[0]:null;
